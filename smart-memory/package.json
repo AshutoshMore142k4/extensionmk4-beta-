@@ -1,0 +1,301 @@
+{
+  "name": "smart-memory",
+  "displayName": "Smart Memory",
+  "description": "Persistent developer memory with vector search for GitHub Copilot agent mode",
+  "version": "1.0.0",
+  "publisher": "smart-memory",
+  "engines": {
+    "vscode": "^1.99.0"
+  },
+  "categories": [
+    "AI",
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "smartMemoryProvider",
+        "label": "Smart Memory"
+      }
+    ],
+    "commands": [
+      {
+        "command": "smart-memory.refresh",
+        "title": "Smart Memory: Refresh",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "smart-memory.deleteMemory",
+        "title": "Smart Memory: Delete Memory",
+        "icon": {
+          "light": "$(trash)",
+          "dark": "$(trash)"
+        }
+      },
+      {
+        "command": "smart-memory.searchMemories",
+        "title": "Smart Memory: Search Memories",
+        "icon": "$(search)"
+      },
+      {
+        "command": "smart-memory.clearOutdated",
+        "title": "Smart Memory: Clear Outdated Memories",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "smart-memory.exportToFile",
+        "title": "Smart Memory: Export to File",
+        "icon": "$(export)"
+      },
+      {
+        "command": "smart-memory.importFromFile",
+        "title": "Smart Memory: Import from File",
+        "icon": "$(import)"
+      },
+      {
+        "command": "smart-memory.generateBrief",
+        "title": "Smart Memory: Generate Project Brief",
+        "icon": "$(book)"
+      },
+      {
+        "command": "smart-memory.resolveConflicts",
+        "title": "Smart Memory: Resolve Memory Conflicts",
+        "icon": "$(git-compare)"
+      },
+      {
+        "command": "smart-memory.compact",
+        "title": "Smart Memory: Compact Memories (GC)",
+        "icon": "$(fold)"
+      },
+      {
+        "command": "smart-memory.initTeamMemory",
+        "title": "Smart Memory: Initialize Team Memory File",
+        "icon": "$(organization)"
+      },
+      {
+        "command": "smart-memory.enableBedrock",
+        "title": "Smart Memory: Enable Bedrock (enter Key & Secret)",
+        "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "smart-memory.configureAws",
+        "title": "Smart Memory: Configure AWS Bedrock",
+        "icon": "$(cloud)"
+      },
+      {
+        "command": "smart-memory.reEmbed",
+        "title": "Smart Memory: Re-Embed All Memories",
+        "icon": "$(sync)"
+      },
+      {
+        "command": "smart-memory.showEmbeddingProvider",
+        "title": "Smart Memory: Show Embedding Provider",
+        "icon": "$(info)"
+      }
+    ],
+    "configuration": {
+      "title": "Smart Memory",
+      "properties": {
+        "smart-memory.github.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable GitHub integration: auto-save failure memories from commits and warn when editing near past failures."
+        },
+        "smart-memory.embeddings.provider": {
+          "type": "string",
+          "default": "local",
+          "enum": ["local", "bedrock"],
+          "enumDescriptions": [
+            "Local embeddings using Xenova/all-MiniLM-L6-v2 (384-dim, offline, no setup needed)",
+            "Amazon Bedrock Titan Text Embeddings v2 (512-dim, requires AWS credentials)"
+          ],
+          "description": "Which embedding provider to use for memory vector search."
+        },
+        "smart-memory.aws.region": {
+          "type": "string",
+          "default": "us-east-1",
+          "description": "AWS region for Bedrock API calls."
+        }
+      }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "smart-memory",
+          "title": "Smart Memory",
+          "icon": "media/brain.svg"
+        }
+      ]
+    },
+    "views": {
+      "smart-memory": [
+        {
+          "id": "smartMemoryView",
+          "name": "Memories",
+          "icon": "media/brain.svg"
+        },
+        {
+          "id": "smartMemoryActionsView",
+          "name": "Tools & Actions",
+          "icon": "media/brain.svg",
+          "visibility": "visible"
+        },
+        {
+          "type": "webview",
+          "id": "smartMemorySidebarView",
+          "name": "Browser",
+          "icon": "media/brain.svg"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "smartMemoryView",
+        "contents": "No memories yet.\n[Save Your First Memory](command:smart-memory.searchMemories)\nUse @memory in Copilot Chat or the save_memory tool in agent mode to get started."
+      },
+      {
+        "view": "smartMemoryActionsView",
+        "contents": "Smart Memory Tools & Actions\nAll extension features are accessible here.\n[Refresh](command:smart-memory.refresh)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "smart-memory.refresh",
+          "when": "view == smartMemoryView",
+          "group": "navigation"
+        },
+        {
+          "command": "smart-memory.searchMemories",
+          "when": "view == smartMemoryView",
+          "group": "navigation"
+        },
+        {
+          "command": "smart-memory.clearOutdated",
+          "when": "view == smartMemoryView"
+        },
+        {
+          "command": "smart-memory.exportToFile",
+          "when": "view == smartMemoryView"
+        },
+        {
+          "command": "smart-memory.importFromFile",
+          "when": "view == smartMemoryView"
+        },
+        {
+          "command": "smart-memory.refresh",
+          "when": "view == smartMemoryActionsView",
+          "group": "navigation"
+        },
+        {
+          "command": "smart-memory.generateBrief",
+          "when": "view == smartMemoryActionsView",
+          "group": "navigation"
+        },
+        {
+          "command": "smart-memory.compact",
+          "when": "view == smartMemoryActionsView"
+        },
+        {
+          "command": "smart-memory.resolveConflicts",
+          "when": "view == smartMemoryActionsView"
+        },
+        {
+          "command": "smart-memory.initTeamMemory",
+          "when": "view == smartMemoryActionsView"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "smart-memory.deleteMemory",
+          "when": "view == smartMemoryView && viewItem == memory",
+          "group": "inline"
+        }
+      ]
+    },
+    "chatParticipants": [
+      {
+        "id": "smart-memory.chat",
+        "fullName": "Smart Memory",
+        "name": "memory",
+        "description": "Chat with auto-saving memory — preferences and decisions are automatically remembered",
+        "isSticky": true
+      }
+    ],
+    "languageModelTools": [
+      {
+        "name": "smart-memory_save_memory",
+        "displayName": "Save Memory",
+        "toolReferenceName": "save_memory",
+        "canBeReferencedInPrompt": true,
+        "icon": "$(save)",
+        "modelDescription": "Save a developer preference, decision, or project fact to persistent memory. Use when the user explicitly asks to remember something (e.g., 'remember that I prefer pnpm'). Keep content to 1-2 concise sentences.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "content": {
+              "type": "string",
+              "description": "The memory or preference to save (1-2 sentences)"
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Optional tags"
+            }
+          },
+          "required": [
+            "content"
+          ]
+        }
+      },
+      {
+        "name": "smart-memory_recall_memory",
+        "displayName": "Recall Memory",
+        "toolReferenceName": "recall_memory",
+        "canBeReferencedInPrompt": true,
+        "icon": "$(search)",
+        "modelDescription": "Search saved developer memories for preferences and project context. Use when the user explicitly asks about their preferences, past decisions, or what you know about a topic.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "Natural language search query"
+            },
+            "limit": {
+              "type": "number",
+              "description": "Max results (default 10)"
+            }
+          },
+          "required": [
+            "query"
+          ]
+        }
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node esbuild.js",
+    "watch": "node esbuild.js --watch",
+    "lint": "eslint src --ext ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.1000.0",
+    "@huggingface/transformers": "^3.0.0",
+    "@modelcontextprotocol/sdk": "^1.5.0",
+    "onnxruntime-node": "^1.20.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.99.0",
+    "esbuild": "^0.20.0",
+    "typescript": "^5.3.0"
+  }
+}

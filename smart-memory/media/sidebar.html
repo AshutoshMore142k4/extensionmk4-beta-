@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'nonce-{{nonce}}'; script-src 'nonce-{{nonce}}';"
+  />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Memory</title>
+  <style nonce="{{nonce}}">
+    :root {
+      --bg: var(--vscode-editor-background);
+      --fg: var(--vscode-editor-foreground);
+      --border: var(--vscode-panel-border, #333);
+      --input-bg: var(--vscode-input-background);
+      --input-fg: var(--vscode-input-foreground);
+      --input-border: var(--vscode-input-border, #444);
+      --badge-bg: var(--vscode-badge-background);
+      --badge-fg: var(--vscode-badge-foreground);
+      --btn-bg: var(--vscode-button-background);
+      --btn-fg: var(--vscode-button-foreground);
+      --btn-hover: var(--vscode-button-hoverBackground);
+      --muted: var(--vscode-descriptionForeground);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--vscode-font-family);
+      font-size: var(--vscode-font-size, 13px);
+      color: var(--fg);
+      background: var(--bg);
+      padding: 8px;
+    }
+
+    /* ---- Stats Panel ---- */
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 0.9em;
+    }
+    .stats .stat {
+      background: var(--badge-bg);
+      color: var(--badge-fg);
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-size: 0.85em;
+    }
+    .top-tags { color: var(--muted); font-size: 0.85em; width: 100%; margin-top: 2px; }
+
+    /* ---- Search ---- */
+    .search-box {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+    .search-box input {
+      flex: 1;
+      padding: 4px 8px;
+      background: var(--input-bg);
+      color: var(--input-fg);
+      border: 1px solid var(--input-border);
+      border-radius: 3px;
+      outline: none;
+    }
+    .search-box select {
+      padding: 4px;
+      background: var(--input-bg);
+      color: var(--input-fg);
+      border: 1px solid var(--input-border);
+      border-radius: 3px;
+    }
+
+    /* ---- Group headers ---- */
+    .group-header {
+      font-weight: 600;
+      margin: 10px 0 4px;
+      font-size: 0.9em;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    .group-header:hover { color: var(--fg); }
+
+    /* ---- Memory card ---- */
+    .memory-card {
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 6px 8px;
+      margin-bottom: 4px;
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+    .memory-card:hover { background: var(--input-bg); }
+    .memory-card.outdated { opacity: 0.55; }
+    .memory-card .header { display: flex; align-items: center; gap: 4px; }
+    .memory-card .tier-icon { font-size: 1em; }
+    .memory-card .content-preview {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .memory-card .meta {
+      font-size: 0.8em;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .memory-card .actions {
+      display: none;
+      gap: 4px;
+      margin-top: 4px;
+    }
+    .memory-card.expanded .actions { display: flex; }
+    .memory-card.expanded .content-preview {
+      white-space: normal;
+      word-break: break-word;
+    }
+    .memory-card .tags { display: flex; gap: 3px; flex-wrap: wrap; margin-top: 3px; }
+    .memory-card .tag {
+      font-size: 0.75em;
+      background: var(--badge-bg);
+      color: var(--badge-fg);
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+    .action-btn {
+      padding: 2px 8px;
+      font-size: 0.8em;
+      border: none;
+      border-radius: 3px;
+      cursor: pointer;
+      background: var(--btn-bg);
+      color: var(--btn-fg);
+    }
+    .action-btn:hover { background: var(--btn-hover); }
+    .action-btn.danger { background: var(--vscode-errorForeground, #f44); color: #fff; }
+
+    #memory-list { margin-top: 4px; }
+    .empty { color: var(--muted); text-align: center; padding: 20px 0; }
+
+    /* ---- Quick Actions ---- */
+    .quick-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 10px;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .quick-actions .qa-btn {
+      padding: 3px 8px;
+      font-size: 0.8em;
+      border: 1px solid var(--input-border);
+      border-radius: 3px;
+      cursor: pointer;
+      background: var(--input-bg);
+      color: var(--input-fg);
+      white-space: nowrap;
+    }
+    .quick-actions .qa-btn:hover {
+      background: var(--btn-bg);
+      color: var(--btn-fg);
+    }
+
+    /* ---- Feature Status ---- */
+    .feature-status {
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 6px 8px;
+      margin-bottom: 10px;
+      font-size: 0.85em;
+    }
+    .feature-status .fs-title {
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: var(--fg);
+    }
+    .feature-status .fs-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 0;
+      color: var(--muted);
+    }
+    .feature-status .fs-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #4caf50;
+      flex-shrink: 0;
+    }
+    .feature-status .fs-dot.info { background: #2196f3; }
+  </style>
+</head>
+<body>
+  <!-- Quick Actions -->
+  <div class="quick-actions">
+    <button class="qa-btn" data-cmd="smart-memory.searchMemories" title="Semantic search">Search</button>
+    <button class="qa-btn" data-cmd="smart-memory.refresh" title="Refresh from disk">Refresh</button>
+    <button class="qa-btn" data-cmd="smart-memory.generateBrief" title="Generate Markdown project brief">Brief</button>
+    <button class="qa-btn" data-cmd="smart-memory.compact" title="Compact / merge redundant memories">Compact</button>
+    <button class="qa-btn" data-cmd="smart-memory.resolveConflicts" title="Resolve contradictory memories">Conflicts</button>
+    <button class="qa-btn" data-cmd="smart-memory.clearOutdated" title="Delete outdated memories">Outdated</button>
+    <button class="qa-btn" data-cmd="smart-memory.initTeamMemory" title="Initialize team.json">Team</button>
+    <button class="qa-btn" data-cmd="smart-memory.exportToFile" title="Export as JSON">Export</button>
+    <button class="qa-btn" data-cmd="smart-memory.importFromFile" title="Import from JSON">Import</button>
+    <button class="qa-btn" data-cmd="smart-memory.configureAws" title="Configure AWS Bedrock credentials">AWS</button>
+    <button class="qa-btn" data-cmd="smart-memory.reEmbed" title="Re-embed all memories with current provider">Re-Embed</button>
+  </div>
+
+  <!-- Feature Status -->
+  <div class="feature-status">
+    <div class="fs-title">Active Features</div>
+    <div class="fs-row"><span class="fs-dot"></span> MCP Server — 11 tools (save, recall, list, delete, update, tag, stats, related, failures, export, import)</div>
+    <div class="fs-row"><span class="fs-dot"></span> @memory Chat Participant — auto-saving conversations</div>
+    <div class="fs-row"><span class="fs-dot"></span> LM Tools — in-process save &amp; recall (no permission dialogs)</div>
+    <div class="fs-row"><span class="fs-dot"></span> CodeLens — inline memory annotations on files</div>
+    <div class="fs-row"><span class="fs-dot"></span> Auto-Context — workspace structure captured</div>
+    <div class="fs-row"><span class="fs-dot"></span> Instructions Injection — copilot-instructions.md kept in sync</div>
+    <div class="fs-row"><span class="fs-dot info"></span> GitHub Watcher — failure memories from commits</div>
+    <div class="fs-row"><span class="fs-dot info"></span> Mistake Detector — warns near past failures</div>
+    <div class="fs-row"><span class="fs-dot info"></span> Team Memory Watcher — watches team.json for changes</div>
+    <div class="fs-row"><span class="fs-dot" id="fs-bedrock"></span> <span id="fs-bedrock-text">Embeddings — provider status loading...</span></div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats" id="stats">
+    <span class="stat" id="stat-total">0 memories</span>
+    <span class="stat" id="stat-outdated">0 outdated</span>
+    <span class="stat" id="stat-storage">0 KB</span>
+    <div class="top-tags" id="stat-tags"></div>
+  </div>
+
+  <!-- Search / Filter -->
+  <div class="search-box">
+    <input id="search" type="text" placeholder="Filter memories..." />
+    <select id="group-by">
+      <option value="scope">Scope</option>
+      <option value="tier">Tier</option>
+      <option value="type">Type</option>
+    </select>
+  </div>
+
+  <!-- Memory list -->
+  <div id="memory-list"></div>
+
+  <script nonce="{{nonce}}">
+    const vscode = acquireVsCodeApi();
+
+    let allMemories = [];
+    let currentStats = {};
+
+    const searchInput = document.getElementById('search');
+    const groupSelect = document.getElementById('group-by');
+    const memoryList = document.getElementById('memory-list');
+
+    // ---- Receive data from extension ----
+    window.addEventListener('message', (event) => {
+      const msg = event.data;
+      if (msg.command === 'update') {
+        allMemories = msg.memories;
+        currentStats = msg.stats;
+        updateStats();
+        render();
+      }
+    });
+
+    // ---- Stats ----
+    function updateStats() {
+      const s = currentStats;
+      document.getElementById('stat-total').textContent = s.latest + ' memories';
+      document.getElementById('stat-outdated').textContent = s.outdated + ' outdated';
+      document.getElementById('stat-storage').textContent = s.storageKb + ' KB';
+      const tagsEl = document.getElementById('stat-tags');
+      if (s.topTags && s.topTags.length > 0) {
+        tagsEl.textContent = 'Top: ' + s.topTags.map(t => t.tag + ' (' + t.count + ')').join(', ');
+      } else {
+        tagsEl.textContent = '';
+      }
+    }
+
+    // ---- Filter + group + render ----
+    searchInput.addEventListener('input', render);
+    groupSelect.addEventListener('change', render);
+
+    function render() {
+      const query = searchInput.value.toLowerCase().trim();
+      const groupBy = groupSelect.value;
+
+      let filtered = allMemories;
+      if (query) {
+        filtered = filtered.filter(m =>
+          m.content.toLowerCase().includes(query) ||
+          m.tags.some(t => t.toLowerCase().includes(query))
+        );
+      }
+
+      // Group
+      const groups = {};
+      for (const m of filtered) {
+        let key;
+        if (groupBy === 'scope') {
+          key = m.scope === 'global' ? '🌐 Global' : '📁 Workspace';
+        } else if (groupBy === 'tier') {
+          key = m.tierIcon + ' ' + m.tier.charAt(0).toUpperCase() + m.tier.slice(1);
+        } else {
+          key = m.isLatest ? (m.type === 'derived' ? '💡 Derived' : '🧠 Explicit') : '⊘ Outdated';
+        }
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(m);
+      }
+
+      memoryList.innerHTML = '';
+
+      if (filtered.length === 0) {
+        memoryList.innerHTML = '<div class="empty">No memories found.</div>';
+        return;
+      }
+
+      for (const [label, memories] of Object.entries(groups)) {
+        const header = document.createElement('div');
+        header.className = 'group-header';
+        header.textContent = label + ' (' + memories.length + ')';
+        memoryList.appendChild(header);
+
+        const container = document.createElement('div');
+        container.className = 'group-container';
+
+        for (const m of memories) {
+          const card = document.createElement('div');
+          card.className = 'memory-card' + (m.isLatest ? '' : ' outdated');
+          card.innerHTML =
+            '<div class="header">' +
+              '<span class="tier-icon">' + m.tierIcon + '</span>' +
+              '<span class="content-preview">' + escapeHtml(m.content) + '</span>' +
+            '</div>' +
+            '<div class="meta">' +
+              'id:' + m.id + ' · ' + m.type + ' · ' + relTime(m.createdAt) +
+              (m.recallCount ? ' · recalled ' + m.recallCount + 'x' : '') +
+            '</div>' +
+            (m.tags.length > 0
+              ? '<div class="tags">' + m.tags.map(t => '<span class="tag">' + escapeHtml(t) + '</span>').join('') + '</div>'
+              : '') +
+            '<div class="actions">' +
+              '<button class="action-btn copy-btn">Copy</button>' +
+              '<button class="action-btn danger delete-btn">Delete</button>' +
+            '</div>';
+
+          card.addEventListener('click', (e) => {
+            if (e.target.closest('.action-btn')) return;
+            card.classList.toggle('expanded');
+          });
+
+          card.querySelector('.copy-btn').addEventListener('click', () => {
+            vscode.postMessage({ command: 'copy', text: m.content });
+          });
+
+          card.querySelector('.delete-btn').addEventListener('click', () => {
+            vscode.postMessage({ command: 'delete', id: m.id });
+          });
+
+          container.appendChild(card);
+        }
+
+        // Collapsible groups
+        let visible = true;
+        header.addEventListener('click', () => {
+          visible = !visible;
+          container.style.display = visible ? '' : 'none';
+        });
+
+        memoryList.appendChild(container);
+      }
+    }
+
+    // ---- Helpers ----
+    function escapeHtml(s) {
+      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function relTime(iso) {
+      const ms = Date.now() - new Date(iso).getTime();
+      const sec = Math.floor(ms / 1000);
+      if (sec < 60) return 'just now';
+      const min = Math.floor(sec / 60);
+      if (min < 60) return min + 'm ago';
+      const hr = Math.floor(min / 60);
+      if (hr < 24) return hr + 'h ago';
+      const d = Math.floor(hr / 24);
+      if (d < 30) return d + 'd ago';
+      const mo = Math.floor(d / 30);
+      return mo + 'mo ago';
+    }
+
+    // ---- Init ----
+    vscode.postMessage({ command: 'ready' });
+
+    // ---- Quick action buttons ----
+    document.querySelectorAll('.qa-btn[data-cmd]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cmd = btn.getAttribute('data-cmd');
+        if (cmd) vscode.postMessage({ command: 'executeCommand', cmd });
+      });
+    });
+  </script>
+</body>
+</html>
